@@ -147,8 +147,18 @@ test('source refresh falls back to cached resources when fetch fails', () => {
   assert.equal(data.refreshLog.lineHasOfflineMessage, true);
 });
 
-test('source refresh tries preferred HTTPS before SSH fallback and dedupes concurrent source fetches', () => {
+test('source refresh respects transport preferences and dedupes concurrent source fetches', () => {
   const data = runFixture('source-refresh-transport.mjs');
+  assert.deepEqual(data.bitbucket, {
+    name: 'private_repo',
+    type: 'bitbucket',
+    repo: 'company/private_repo',
+    protocol: 'ssh',
+  });
+  assert.deepEqual(data.bitbucketUrls, [
+    'git@ssh.bitbucket.org:company/private_repo.git',
+    'https://bitbucket.org/company/private_repo.git',
+  ]);
   assert.equal(data.preferredHttpsCallCount, 2);
   assert.deepEqual(data.preferredHttpsUrls, [
     'https://github.com/owner/repo.git',

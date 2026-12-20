@@ -53,12 +53,12 @@ export function parseSourceInput(input: string, nameOverride?: string): Source {
       repo = normalized.replace(/\.git$/, '');
     }
   }
-  // SSH: git@github.com:owner/repo.git or git@bitbucket.org:owner/repo.git
+  // SSH: git@github.com:owner/repo.git or git@ssh.bitbucket.org:owner/repo.git (also accept legacy bitbucket.org)
   else if (normalized.match(/^git@/)) {
     protocol = 'ssh';
-    const sshMatch = normalized.match(/^git@(github\.com|bitbucket\.org):([^/]+)\/(.+?)(?:\.git)?$/);
+    const sshMatch = normalized.match(/^git@(github\.com|(?:ssh\.)?bitbucket\.org):([^/]+)\/(.+?)(?:\.git)?$/);
     if (sshMatch) {
-      type = sshMatch[1] === 'bitbucket.org' ? 'bitbucket' : 'github';
+      type = sshMatch[1] === 'github.com' ? 'github' : 'bitbucket';
       repo = `${sshMatch[2]}/${sshMatch[3]}`;
     } else {
       repo = normalized;
@@ -220,9 +220,10 @@ function gitEnv(): NodeJS.ProcessEnv {
 const CLONE_TIMEOUT_MS = 25000;
 
 function getCloneUrls(source: Source): string[] {
-  const host = source.type === 'bitbucket' ? 'bitbucket.org' : 'github.com';
-  const httpsUrl = `https://${host}/${source.repo}.git`;
-  const sshUrl = `git@${host}:${source.repo}.git`;
+  const httpsHost = source.type === 'bitbucket' ? 'bitbucket.org' : 'github.com';
+  const sshHost = source.type === 'bitbucket' ? 'ssh.bitbucket.org' : 'github.com';
+  const httpsUrl = `https://${httpsHost}/${source.repo}.git`;
+  const sshUrl = `git@${sshHost}:${source.repo}.git`;
   if (source.protocol === 'https') return [httpsUrl, sshUrl];
   if (source.protocol === 'ssh') return [sshUrl, httpsUrl];
   return [httpsUrl, sshUrl];

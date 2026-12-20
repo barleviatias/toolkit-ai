@@ -36,7 +36,7 @@ process.env.PATH = `${fakeBin}${path.delimiter}${process.env.PATH || ''}`;
 process.env.FAKE_GIT_LOG = logFile;
 
 const buildDir = process.env.TEST_BUILD_DIR;
-const { saveSources, fetchExternalResources, fetchAndScanSource } =
+const { parseSourceInput, saveSources, fetchExternalResources, fetchAndScanSource } =
   await import(pathToFileURL(path.join(buildDir, 'core', 'sources.js')).href);
 
 saveSources({
@@ -49,6 +49,13 @@ const failed = fetchExternalResources(true);
 const httpsOnlyCalls = fs.readFileSync(logFile, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
 
 fs.writeFileSync(logFile, '');
+const bitbucket = parseSourceInput('git@ssh.bitbucket.org:company/private_repo.git');
+saveSources({ cacheTTL: 0, sources: [bitbucket] });
+fetchExternalResources(true);
+const bitbucketUrls = fs.readFileSync(logFile, 'utf8').split('\n').filter(Boolean)
+  .map(line => JSON.parse(line).args.at(-2));
+
+fs.writeFileSync(logFile, '');
 process.env.FAKE_GIT_MODE = 'success';
 const source = { name: 'dedupe-src', type: 'github', repo: 'owner/repo', protocol: 'https' };
 const [first, second] = await Promise.all([
@@ -58,6 +65,8 @@ const [first, second] = await Promise.all([
 const dedupeCalls = fs.readFileSync(logFile, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
 
 process.stdout.write(JSON.stringify({
+  bitbucket,
+  bitbucketUrls,
   preferredHttpsCallCount: httpsOnlyCalls.length,
   preferredHttpsUrls: httpsOnlyCalls.map(call => call.args[call.args.length - 2]),
   httpsOnlyWarning: failed.warnings[0]?.message || '',
